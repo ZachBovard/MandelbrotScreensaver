@@ -49,11 +49,14 @@ internal static class Program
     private static int maxIterationsLocation;
     private static int centerLocation;
 
-    // The window covers every monitor; the fractal fills all of it.
-    private static System.Drawing.Rectangle desktopBounds;
+    // The fractal window covers only the main monitor. The other monitors
+    // get plain black windows, so the OpenGL window never touches the
+    // DisplayLink dock's screens.
+    private static System.Drawing.Rectangle screenBounds;
+    private static readonly List<Form> blankForms = [];
 
     private static double startTime;
-    private static Vector2 initialMouse;
+    private static System.Drawing.Point initialMouse;
     private static bool initialMouseSet;
 
     [STAThread]
@@ -89,14 +92,14 @@ internal static class Program
         if (!option.StartsWith("/s"))
             return;
 
-        desktopBounds = SystemInformation.VirtualScreen;
+        screenBounds = Screen.PrimaryScreen?.Bounds ?? SystemInformation.VirtualScreen;
 
         zoomTarget = ZoomTargets[Random.Shared.Next(ZoomTargets.Length)];
 
         WindowOptions options = WindowOptions.Default;
         options.Title = "Mandelbrot Screensaver";
-        options.Size = new Vector2D<int>(desktopBounds.Width, desktopBounds.Height);
-        options.Position = new Vector2D<int>(desktopBounds.X, desktopBounds.Y);
+        options.Size = new Vector2D<int>(screenBounds.Width, screenBounds.Height);
+        options.Position = new Vector2D<int>(screenBounds.X, screenBounds.Y);
         options.WindowBorder = WindowBorder.Hidden;
         options.WindowState = WindowState.Normal;
         options.VSync = true;
@@ -139,26 +142,32 @@ internal static class Program
             mouse.Cursor.CursorMode = CursorMode.Hidden;
             mouse.MouseDown += (_, _) => w.Close();
             mouse.Scroll += (_, _) => w.Close();
-
-            mouse.MouseMove += (_, position) =>
-            {
-                // During the grace period keep re-anchoring, so the
-                // jitter from the screensaver starting is absorbed.
-                if (!initialMouseSet ||
-                    w.Time - startTime < MouseGraceSeconds)
-                {
-                    initialMouse = position;
-                    initialMouseSet = true;
-                    return;
-                }
-
-                if (Vector2.DistanceSquared(position, initialMouse) >
-                    MouseMoveThreshold * MouseMoveThreshold)
-                {
-                    w.Close();
-                }
-            };
         }
+
+        // Black out every other monitor with a plain window (no OpenGL).
+        foreach (Screen screen in Screen.AllScreens)
+        {
+            if (screen.Bounds == screenBounds)
+                continue;
+
+            var blank = new Form
+            {
+                FormBorderStyle = FormBorderStyle.None,
+                StartPosition = FormStartPosition.Manual,
+                Bounds = screen.Bounds,
+                BackColor = System.Drawing.Color.Black,
+                ShowInTaskbar = false,
+                TopMost = true
+            };
+
+            blank.KeyDown += (_, _) => w.Close();
+            blank.MouseDown += (_, _) => w.Close();
+            blank.Show();
+
+            blankForms.Add(blank);
+        }
+
+        System.Windows.Forms.Cursor.Hide();
 
         const string vertexShaderSource = """
             #version 330 core
@@ -326,12 +335,34 @@ internal static class Program
         if (window is null || gl is null || shaderProgram == 0)
             return;
 
+        // Exit on a real mouse move anywhere, on any monitor. During the
+        // grace period keep re-anchoring, so the jitter from the
+        // screensaver starting is absorbed.
+        System.Drawing.Point mouse = System.Windows.Forms.Cursor.Position;
+
+        if (!initialMouseSet || window.Time - startTime < MouseGraceSeconds)
+        {
+            initialMouse = mouse;
+            initialMouseSet = true;
+        }
+        else
+        {
+            int dx = mouse.X - initialMouse.X;
+            int dy = mouse.Y - initialMouse.Y;
+
+            if (dx * dx + dy * dy > MouseMoveThreshold * MouseMoveThreshold)
+            {
+                window.Close();
+                return;
+            }
+        }
+
         Vector2D<int> framebuffer = window.FramebufferSize;
 
         if (framebuffer.X <= 0 || framebuffer.Y <= 0)
             return;
 
-        // Draw across the whole window, which spans every monitor.
+        // Draw across the whole window (the main monitor).
         int areaX = 0;
         int areaY = 0;
         int areaWidth = framebuffer.X;
@@ -396,6 +427,11 @@ internal static class Program
             if (shaderProgram != 0)
                 gl.DeleteProgram(shaderProgram);
         }
+
+        foreach (Form blank in blankForms)
+            blank.Close();
+
+        System.Windows.Forms.Cursor.Show();
 
         input?.Dispose();
     }
