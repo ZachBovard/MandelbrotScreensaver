@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/ZachBovard/MandelbrotScreensaver/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-for%20Windows-2ea043?style=for-the-badge&logo=windows&logoColor=white"></a>
+  <a href="https://youtu.be/CQIr2egZIrM"><img alt="Watch it on YouTube" src="https://img.shields.io/badge/Watch%20it-on%20YouTube-ff0000?style=for-the-badge&logo=youtube&logoColor=white"></a>
 </p>
 
 <p align="center">
