@@ -1,0 +1,69 @@
+# Builds the installer. On a version tag (v1.0.0, v1.2.3 ...) it also makes a
+# GitHub Release with the installer attached. Run it by hand from the Actions
+# tab to get a test build (downloadable from the run, no release).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Work out the version
+        id: version
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0' }
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      # One self-contained file: no .NET install needed on the PC.
+      - name: Publish
+        shell: pwsh
+        run: >
+          dotnet publish MandelbrotScreensaver.csproj -c Release -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:Version=${{ steps.version.outputs.value }}
+          -o publish
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "${env:ProgramFiles}\Inno Setup*\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          & $iscc.FullName "/DAppVersion=${{ steps.version.outputs.value }}" installer\MandelbrotScreensaver.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      # Code signing goes here once there is a certificate (needed for the
+      # Microsoft Store): sign publish\MandelbrotScreensaver.exe before the
+      # installer step, and the installer after it.
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: installer/Output/*.exe
+
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installer/Output/*.exe
+          generate_release_notes: true

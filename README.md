@@ -32,7 +32,12 @@ edge of the set for a few minutes, fades to black and dives again, with colors t
 
 ## ▶️ Build and install
 
-You need Windows 10 or 11, [Git](https://git-scm.com) and the .NET 10 SDK. Install the SDK once:
+**The easy way:** download `MandelbrotScreensaver-Setup-<version>.exe` from
+[Releases](https://github.com/ZachBovard/MandelbrotScreensaver/releases) and run it. It needs nothing else installed,
+puts the screensaver where Windows looks for one, and can open Screen Saver Settings with it selected. Uninstall it from
+Settings → Apps like anything else.
+
+**From the source:** you need Windows 10 or 11, [Git](https://git-scm.com) and the .NET 10 SDK. Install the SDK once:
 
     winget install Microsoft.DotNet.SDK.10
 
@@ -123,6 +128,15 @@ driver for the GeForce. It does nothing on a PC without NVIDIA.
 
 Four files: `Program.cs` (the window and the shader), `Settings.cs` (what's saved), `SettingsForm.cs` (the dialog) and
 `Presets.cs` (the speeds, detail levels, colors and spots).
+
+**Releases** are built by GitHub Actions (`.github/workflows/release.yml`): pushing a version tag publishes one
+self-contained file, wraps it in an [Inno Setup](https://jrsoftware.org/isinfo.php) installer
+(`installer/MandelbrotScreensaver.iss`) and attaches it to a new release:
+
+    git tag v1.0.0
+    git push origin v1.0.0
+
+The installer installs silently with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
 
 ## 🤝 Taking part
 
