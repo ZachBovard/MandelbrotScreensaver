@@ -1,0 +1,137 @@
+using System.Diagnostics;
+
+namespace MandelbrotScreensaver;
+
+// The dialog Windows opens from Screen Saver Settings → "Settings…".
+internal sealed class SettingsForm : Form
+{
+    private const string RepoUrl = "https://github.com/ZachBovard/MandelbrotScreensaver";
+
+    private readonly ComboBox screens = MakeCombo();
+    private readonly ComboBox speed = MakeCombo();
+    private readonly ComboBox detail = MakeCombo();
+    private readonly ComboBox colors = MakeCombo();
+    private readonly ComboBox spot = MakeCombo();
+
+    public SettingsForm(Settings settings)
+    {
+        Text = "Mandelbrot Screensaver Settings";
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        ShowInTaskbar = true;
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        Padding = new Padding(12);
+        Font = SystemFonts.MessageBoxFont ?? Font;
+
+        screens.Items.AddRange(new object[]
+        {
+            "Main monitor only (others go black)",
+            "All monitors",
+        });
+        speed.Items.AddRange(Presets.Speeds.Select(s => (object)s.Name).ToArray());
+        detail.Items.AddRange(Presets.Details.Select(d => (object)d.Name).ToArray());
+        colors.Items.AddRange(Presets.Palettes.Select(p => (object)p.Name).ToArray());
+        spot.Items.Add("A random spot each time");
+        spot.Items.AddRange(Presets.Spots.Select(s => (object)s.Name).ToArray());
+
+        var grid = new TableLayoutPanel
+        {
+            ColumnCount = 2,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Fill,
+        };
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        AddRow(grid, "Screens:", screens);
+        AddRow(grid, "Zoom speed:", speed);
+        AddRow(grid, "Detail:", detail);
+        AddRow(grid, "Colors:", colors);
+        AddRow(grid, "Zoom into:", spot);
+
+        var link = new LinkLabel
+        {
+            Text = "github.com/ZachBovard/MandelbrotScreensaver",
+            AutoSize = true,
+            Margin = new Padding(3, 12, 3, 3),
+        };
+        link.LinkClicked += (_, _) =>
+            Process.Start(new ProcessStartInfo(RepoUrl) { UseShellExecute = true });
+
+        var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
+        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
+        var defaults = new Button { Text = "Defaults", AutoSize = true };
+        defaults.Click += (_, _) => Display(new Settings());
+
+        var buttons = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.RightToLeft,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 12, 0, 0),
+        };
+        buttons.Controls.AddRange(new Control[] { cancel, ok, defaults });
+
+        var layout = new TableLayoutPanel
+        {
+            ColumnCount = 1,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Fill,
+        };
+        layout.Controls.Add(grid);
+        layout.Controls.Add(link);
+        layout.Controls.Add(buttons);
+
+        Controls.Add(layout);
+
+        AcceptButton = ok;
+        CancelButton = cancel;
+
+        Display(settings);
+    }
+
+    // The choices as they stand in the dialog.
+    public Settings Result => new()
+    {
+        Screens = (ScreenMode)screens.SelectedIndex,
+        Speed = speed.SelectedIndex,
+        Detail = detail.SelectedIndex,
+        Colors = colors.SelectedIndex,
+        Spot = spot.SelectedIndex - 1,   // first entry is "random" = -1
+    };
+
+    private void Display(Settings settings)
+    {
+        screens.SelectedIndex = (int)settings.Screens;
+        speed.SelectedIndex = settings.Speed;
+        detail.SelectedIndex = settings.Detail;
+        colors.SelectedIndex = settings.Colors;
+        spot.SelectedIndex = settings.Spot + 1;
+    }
+
+    private static ComboBox MakeCombo() => new()
+    {
+        DropDownStyle = ComboBoxStyle.DropDownList,
+        Width = 300,
+        Anchor = AnchorStyles.Left | AnchorStyles.Right,
+    };
+
+    private static void AddRow(TableLayoutPanel grid, string text, Control control)
+    {
+        grid.Controls.Add(new Label
+        {
+            Text = text,
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(3, 7, 12, 3),
+        });
+        grid.Controls.Add(control);
+    }
+}

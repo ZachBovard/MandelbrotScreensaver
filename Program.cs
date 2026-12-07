@@ -2,37 +2,25 @@ using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.OpenGL;
 using Silk.NET.Windowing;
-using System.Numerics;
 using System.Windows.Forms;
 
 namespace MandelbrotScreensaver;
 
 internal static class Program
 {
-    // Zoom speed in "doublings" per second. One journey = JourneyLength doublings
-    // (12 / 0.055 ≈ 218 s ≈ 3.6 minutes), then it fades out and starts again.
-    private const double ZoomSpeed = 0.055;
+    // One journey = JourneyLength doublings of zoom, then it fades out and
+    // starts again. How fast it goes is set in the Settings dialog.
     private const double JourneyLength = 12.0;
-
-    // Known detailed spots on the edge of the set. One is picked at random
-    // each time the screensaver starts. (A truly random point is usually
-    // plain black or plain color, so it would be a boring zoom.)
-    private static readonly Vector2D<double>[] ZoomTargets =
-    [
-        new(-0.743643887037151,  0.131825904205330),   // seahorse valley
-        new(-0.77568377,         0.13646737),          // seahorse spiral
-        new(-0.16070135,         1.0375665),           // top spiral
-        new(-0.10109636384562,   0.95628651080914),    // dendrite branch
-        new(-1.25066,            0.02012),             // left-side spiral
-        new( 0.001643721971153, -0.822467633298876),   // lower filaments
-        new( 0.3602404434376143,-0.6413130610648031),  // right-side spirals
-    ];
-
-    private static Vector2D<double> zoomTarget;
 
     // Ignore mouse jitter for the first second, then exit on a 15 px move.
     private const double MouseGraceSeconds = 1.0;
     private const float MouseMoveThreshold = 15f;
+
+    private static Settings settings = new();
+    private static double zoomSpeed;
+    private static Detail detail = Presets.Details[1];
+    private static Palette palette = Presets.Palettes[0];
+    private static Spot zoomTarget = Presets.Spots[0];
 
     private static IWindow? window;
     private static GL? gl;
@@ -48,10 +36,14 @@ internal static class Program
     private static int journeyLengthLocation;
     private static int maxIterationsLocation;
     private static int centerLocation;
+    private static int paletteBaseLocation;
+    private static int paletteAmplitudeLocation;
+    private static int paletteFrequencyLocation;
+    private static int palettePhaseLocation;
 
-    // The fractal window covers only the main monitor. The other monitors
-    // get plain black windows, so the OpenGL window never touches the
-    // DisplayLink dock's screens.
+    // In "main monitor only" mode the OpenGL window covers just the main
+    // monitor and the others get plain black windows, so OpenGL never
+    // touches screens on a USB (DisplayLink) dock.
     private static System.Drawing.Rectangle screenBounds;
     private static readonly List<Form> blankForms = [];
 
@@ -68,33 +60,45 @@ internal static class Program
         System.Runtime.InteropServices.NativeLibrary.TryLoad("nvapi64.dll", out _);
 
         // Must run before reading screen sizes, or the window won't cover
-        // the whole desktop when Windows display scaling is above 100%.
+        // the screen when Windows display scaling is above 100%.
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 
+        // Windows passes /s (run), /c (settings, sometimes /c:1234) or
+        // /p 1234 (the little preview). No argument means settings.
         string option = args.Length > 0
-            ? args[0].ToLowerInvariant()
-            : "/s";
+            ? args[0].Trim().ToLowerInvariant().Replace('-', '/')
+            : "/c";
+
+        settings = Settings.Load();
 
         if (option.StartsWith("/c"))
         {
-            MessageBox.Show(
-                "GPU Mandelbrot Screensaver\n\n" +
-                "Slow cinematic zoom with animated colors.",
-                "Mandelbrot Screensaver",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+
+            using var form = new SettingsForm(settings);
+
+            if (form.ShowDialog() == DialogResult.OK)
+                form.Result.Save();
 
             return;
         }
 
-        // /p is the little preview in Screen Saver Settings. Anything other
+        // The preview in Screen Saver Settings isn't drawn. Anything other
         // than /s must not open a full-screen window.
         if (!option.StartsWith("/s"))
             return;
 
-        screenBounds = Screen.PrimaryScreen?.Bounds ?? SystemInformation.VirtualScreen;
+        zoomSpeed = Presets.Speeds[settings.Speed].DoublingsPerSecond;
+        detail = Presets.Details[settings.Detail];
+        palette = Presets.Palettes[settings.Colors];
+        zoomTarget = settings.Spot >= 0
+            ? Presets.Spots[settings.Spot]
+            : Presets.Spots[Random.Shared.Next(Presets.Spots.Length)];
 
-        zoomTarget = ZoomTargets[Random.Shared.Next(ZoomTargets.Length)];
+        screenBounds = settings.Screens == ScreenMode.AllMonitors
+            ? SystemInformation.VirtualScreen
+            : Screen.PrimaryScreen?.Bounds ?? SystemInformation.VirtualScreen;
 
         WindowOptions options = WindowOptions.Default;
         options.Title = "Mandelbrot Screensaver";
@@ -144,10 +148,11 @@ internal static class Program
             mouse.Scroll += (_, _) => w.Close();
         }
 
-        // Black out every other monitor with a plain window (no OpenGL).
+        // Black out every monitor the fractal window doesn't cover, with a
+        // plain window (no OpenGL). In "all monitors" mode there are none.
         foreach (Screen screen in Screen.AllScreens)
         {
-            if (screen.Bounds == screenBounds)
+            if (screenBounds.Contains(screen.Bounds))
                 continue;
 
             var blank = new Form
@@ -189,25 +194,26 @@ internal static class Program
 
             out vec4 FragColor;
 
-            uniform vec2  uResolution;     // size of the drawing area (all monitors)
+            uniform vec2  uResolution;     // size of the drawing area
             uniform vec2  uOrigin;         // its bottom-left corner in window pixels
             uniform float uTime;
             uniform float uJourney;        // 0 .. uJourneyLength, computed on CPU in double
             uniform float uJourneyLength;
             uniform int   uMaxIterations;  // grows with zoom depth
-            uniform vec2  uCenter;         // zoom target, picked at random on start
+            uniform vec2  uCenter;         // the spot being zoomed into
+
+            // The color scheme chosen in Settings.
+            uniform vec3  uPaletteBase;
+            uniform vec3  uPaletteAmplitude;
+            uniform vec3  uPaletteFrequency;
+            uniform vec3  uPalettePhase;
 
             const float LOG2 = 0.69314718056;
 
             vec3 palette(float value)
             {
-                vec3 base      = vec3(0.08, 0.07, 0.15);
-                vec3 amplitude = vec3(0.48, 0.42, 0.56);
-                vec3 frequency = vec3(1.00, 0.82, 0.68);
-                vec3 phase     = vec3(0.10, 0.29, 0.54);
-
-                return base + amplitude *
-                    cos(6.28318530718 * (frequency * value + phase));
+                return uPaletteBase + uPaletteAmplitude *
+                    cos(6.28318530718 * (uPaletteFrequency * value + uPalettePhase));
             }
 
             // Smooth (fractional) escape count, or -1.0 for points inside the set.
@@ -239,14 +245,12 @@ internal static class Program
 
                 float zoom = exp2(1.0 + uJourney);
 
-                vec2 center = uCenter;
-
                 vec2 drift = vec2(
                     sin(uTime * 0.035),
                     cos(uTime * 0.029)
                 ) * (0.008 / zoom);
 
-                vec2 fractalCoordinate = center + drift + uv * (1.7 / zoom);
+                vec2 fractalCoordinate = uCenter + drift + uv * (1.7 / zoom);
 
                 float iterations = calculateMandelbrot(fractalCoordinate);
 
@@ -268,8 +272,6 @@ internal static class Program
 
             void main()
             {
-                // gl_FragCoord is relative to the whole window; uOrigin is 0
-                // now that the fractal fills every monitor.
                 vec2 coordinate = gl_FragCoord.xy - uOrigin;
 
                 vec3 color = renderFractal(coordinate);
@@ -316,13 +318,17 @@ internal static class Program
         gl.DeleteShader(fragmentShader);
 
         // Look these up once instead of every frame.
-        resolutionLocation    = gl.GetUniformLocation(shaderProgram, "uResolution");
-        originLocation        = gl.GetUniformLocation(shaderProgram, "uOrigin");
-        timeLocation          = gl.GetUniformLocation(shaderProgram, "uTime");
-        journeyLocation       = gl.GetUniformLocation(shaderProgram, "uJourney");
-        journeyLengthLocation = gl.GetUniformLocation(shaderProgram, "uJourneyLength");
-        maxIterationsLocation = gl.GetUniformLocation(shaderProgram, "uMaxIterations");
-        centerLocation        = gl.GetUniformLocation(shaderProgram, "uCenter");
+        resolutionLocation       = gl.GetUniformLocation(shaderProgram, "uResolution");
+        originLocation           = gl.GetUniformLocation(shaderProgram, "uOrigin");
+        timeLocation             = gl.GetUniformLocation(shaderProgram, "uTime");
+        journeyLocation          = gl.GetUniformLocation(shaderProgram, "uJourney");
+        journeyLengthLocation    = gl.GetUniformLocation(shaderProgram, "uJourneyLength");
+        maxIterationsLocation    = gl.GetUniformLocation(shaderProgram, "uMaxIterations");
+        centerLocation           = gl.GetUniformLocation(shaderProgram, "uCenter");
+        paletteBaseLocation      = gl.GetUniformLocation(shaderProgram, "uPaletteBase");
+        paletteAmplitudeLocation = gl.GetUniformLocation(shaderProgram, "uPaletteAmplitude");
+        paletteFrequencyLocation = gl.GetUniformLocation(shaderProgram, "uPaletteFrequency");
+        palettePhaseLocation     = gl.GetUniformLocation(shaderProgram, "uPalettePhase");
 
         vertexArray = gl.GenVertexArray();
         gl.BindVertexArray(vertexArray);
@@ -362,7 +368,7 @@ internal static class Program
         if (framebuffer.X <= 0 || framebuffer.Y <= 0)
             return;
 
-        // Draw across the whole window (the main monitor).
+        // Draw across the whole window.
         int areaX = 0;
         int areaY = 0;
         int areaWidth = framebuffer.X;
@@ -372,11 +378,10 @@ internal static class Program
 
         // Wrap in double on the CPU so the zoom stays smooth no matter how
         // long the screensaver has been running.
-        double journey = (elapsed * ZoomSpeed) % JourneyLength;
+        double journey = (elapsed * zoomSpeed) % JourneyLength;
 
-        // Deeper zoom needs more iterations to keep edges detailed:
-        // ~300 at the start, ~1500 at the deepest point.
-        int maxIterations = 300 + (int)(journey * 100.0);
+        // Deeper zoom needs more iterations to keep edges detailed.
+        int maxIterations = detail.Start + (int)(journey * detail.PerDoubling);
 
         gl.Viewport(areaX, areaY, (uint)areaWidth, (uint)areaHeight);
 
@@ -390,6 +395,11 @@ internal static class Program
         gl.Uniform1(journeyLengthLocation, (float)JourneyLength);
         gl.Uniform1(maxIterationsLocation, maxIterations);
         gl.Uniform2(centerLocation, (float)zoomTarget.X, (float)zoomTarget.Y);
+
+        gl.Uniform3(paletteBaseLocation, palette.Base.X, palette.Base.Y, palette.Base.Z);
+        gl.Uniform3(paletteAmplitudeLocation, palette.Amplitude.X, palette.Amplitude.Y, palette.Amplitude.Z);
+        gl.Uniform3(paletteFrequencyLocation, palette.Frequency.X, palette.Frequency.Y, palette.Frequency.Z);
+        gl.Uniform3(palettePhaseLocation, palette.Phase.X, palette.Phase.Y, palette.Phase.Z);
 
         gl.DrawArrays(PrimitiveType.Triangles, 0, 3);
     }
