@@ -67,3 +67,11 @@ jobs:
         with:
           files: installer/Output/*.exe
           generate_release_notes: true
+          body: |
+            ## Install
+
+            Download **MandelbrotScreensaver-Setup-${{ steps.version.outputs.value }}.exe** below (under Assets) and run it.
+
+            **Windows will warn you because it's new.** The installer isn't code-signed yet, so Windows shows
+            "Windows protected your PC". Click **More info → Run anyway**. Your browser may also ask whether to keep
+            the download: choose **Keep**.

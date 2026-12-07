@@ -15,6 +15,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/ZachBovard/MandelbrotScreensaver/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-for%20Windows-2ea043?style=for-the-badge&logo=windows&logoColor=white"></a>
+</p>
+
+<p align="center">
   <img src="docs/img/hero.png" alt="The Seahorse spiral, in the Twilight colors" width="100%">
 </p>
 
@@ -33,9 +37,14 @@ edge of the set for a few minutes, fades to black and dives again, with colors t
 ## ▶️ Build and install
 
 **The easy way:** download `MandelbrotScreensaver-Setup-<version>.exe` from
-[Releases](https://github.com/ZachBovard/MandelbrotScreensaver/releases) and run it. It needs nothing else installed,
-puts the screensaver where Windows looks for one, and can open Screen Saver Settings with it selected. Uninstall it from
-Settings → Apps like anything else.
+[the latest release](https://github.com/ZachBovard/MandelbrotScreensaver/releases/latest) (under **Assets**) and run
+it. It needs nothing else installed, puts the screensaver where Windows looks for one, and can open Screen Saver
+Settings with it selected. Uninstall it from Settings → Apps like anything else.
+
+> [!NOTE]
+> **Windows will warn you because it's new.** The installer isn't code-signed yet, so Windows shows
+> **"Windows protected your PC"**. Click **More info → Run anyway**. Your browser may also ask whether to keep the
+> download: choose **Keep**. The source for everything in it is right here in this repo.
 
 **From the source:** you need Windows 10 or 11, [Git](https://git-scm.com) and the .NET 10 SDK. Install the SDK once:
 
