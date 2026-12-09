@@ -21,6 +21,7 @@ internal sealed class SettingsForm : Form
         MinimizeBox = false;
         ShowInTaskbar = true;
         StartPosition = FormStartPosition.CenterScreen;
+        Icon = LoadAppIcon() ?? Icon;   // the app's own icon, not the blank default
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -95,6 +96,28 @@ internal sealed class SettingsForm : Form
         CancelButton = cancel;
 
         Display(settings);
+    }
+
+    // A dialog started by another program can open behind it; bring it forward.
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+
+        TopMost = true;
+        TopMost = false;
+        Activate();
+    }
+
+    private static Icon? LoadAppIcon()
+    {
+        try
+        {
+            return Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     // The choices as they stand in the dialog.

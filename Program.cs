@@ -78,7 +78,16 @@ internal static class Program
 
             using var form = new SettingsForm(settings);
 
-            if (form.ShowDialog() == DialogResult.OK)
+            // Screen Saver Settings passes its own window as /c:1234 (or
+            // "/c 1234"). Owning the dialog by that window keeps it in front
+            // of it, instead of opening behind where it has to be found.
+            nint owner = ParseWindowHandle(args, option);
+
+            DialogResult result = owner != 0
+                ? form.ShowDialog(new WindowHandle(owner))
+                : form.ShowDialog();
+
+            if (result == DialogResult.OK)
                 form.Result.Save();
 
             return;
@@ -444,5 +453,21 @@ internal static class Program
         System.Windows.Forms.Cursor.Show();
 
         input?.Dispose();
+    }
+
+    // The window handle after /c, as "/c:1234" or "/c 1234"; 0 if none.
+    private static nint ParseWindowHandle(string[] args, string option)
+    {
+        string text = option.Length > 3 && option[2] == ':'
+            ? option[3..]
+            : args.Length > 1 ? args[1] : "";
+
+        return long.TryParse(text, out long value) ? (nint)value : 0;
+    }
+
+    // Lets a raw window handle from Windows be a dialog's owner.
+    private sealed class WindowHandle(nint handle) : IWin32Window
+    {
+        public nint Handle { get; } = handle;
     }
 }
