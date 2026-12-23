@@ -15,7 +15,7 @@ internal sealed class SettingsForm : Form
 
     public SettingsForm(Settings settings)
     {
-        Text = "Mandelbrot Screensaver Settings";
+        Text = Strings.T("Mandelbrot Screensaver Settings");
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -30,14 +30,14 @@ internal sealed class SettingsForm : Form
 
         screens.Items.AddRange(new object[]
         {
-            "Main monitor only (others go black)",
-            "All monitors",
+            Strings.T("Main monitor only (others go black)"),
+            Strings.T("All monitors"),
         });
-        speed.Items.AddRange(Presets.Speeds.Select(s => (object)s.Name).ToArray());
-        detail.Items.AddRange(Presets.Details.Select(d => (object)d.Name).ToArray());
-        colors.Items.AddRange(Presets.Palettes.Select(p => (object)p.Name).ToArray());
-        spot.Items.Add("A random spot each time");
-        spot.Items.AddRange(Presets.Spots.Select(s => (object)s.Name).ToArray());
+        speed.Items.AddRange(Presets.Speeds.Select(s => (object)Strings.T(s.Name)).ToArray());
+        detail.Items.AddRange(Presets.Details.Select(d => (object)Strings.T(d.Name)).ToArray());
+        colors.Items.AddRange(Presets.Palettes.Select(p => (object)Strings.T(p.Name)).ToArray());
+        spot.Items.Add(Strings.T("A random spot each time"));
+        spot.Items.AddRange(Presets.Spots.Select(s => (object)Strings.T(s.Name)).ToArray());
 
         var grid = new TableLayoutPanel
         {
@@ -49,11 +49,11 @@ internal sealed class SettingsForm : Form
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-        AddRow(grid, "Screens:", screens);
-        AddRow(grid, "Zoom speed:", speed);
-        AddRow(grid, "Detail:", detail);
-        AddRow(grid, "Colors:", colors);
-        AddRow(grid, "Zoom into:", spot);
+        AddRow(grid, Strings.T("Screens:"), screens);
+        AddRow(grid, Strings.T("Zoom speed:"), speed);
+        AddRow(grid, Strings.T("Detail:"), detail);
+        AddRow(grid, Strings.T("Colors:"), colors);
+        AddRow(grid, Strings.T("Zoom into:"), spot);
 
         var link = new LinkLabel
         {
@@ -64,9 +64,9 @@ internal sealed class SettingsForm : Form
         link.LinkClicked += (_, _) =>
             Process.Start(new ProcessStartInfo(RepoUrl) { UseShellExecute = true });
 
-        var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
-        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
-        var defaults = new Button { Text = "Defaults", AutoSize = true };
+        var ok = new Button { Text = Strings.T("OK"), DialogResult = DialogResult.OK, AutoSize = true };
+        var cancel = new Button { Text = Strings.T("Cancel"), DialogResult = DialogResult.Cancel, AutoSize = true };
+        var defaults = new Button { Text = Strings.T("Defaults"), AutoSize = true };
         defaults.Click += (_, _) => Display(new Settings());
 
         var buttons = new FlowLayoutPanel

@@ -1,4 +1,4 @@
-; Installer for Mandelbrot Screensaver (Inno Setup 6.3 or later, or 7).
+﻿; Installer for Mandelbrot Screensaver (Inno Setup 6.3 or later, or 7).
 ;
 ; Build: publish the app first (see .github/workflows/release.yml), then
 ;   ISCC.exe /DAppVersion=1.0.0 installer\MandelbrotScreensaver.iss
@@ -44,6 +44,26 @@ PrivilegesRequired=admin
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={sys}\MandelbrotScreensaver.scr
 CloseApplications=yes
+; Pick the installer's language from Windows; ask only if there's no match.
+ShowLanguageDialog=auto
+LanguageDetectionMethod=uilanguage
+
+[Languages]
+; Same languages as the Settings dialog (Strings.cs). These ship with Inno Setup.
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[CustomMessages]
+en.OpenSettings=Open Screen Saver Settings with it selected
+es.OpenSettings=Abrir la configuración del protector de pantalla con este seleccionado
+de.OpenSettings=Bildschirmschoner-Einstellungen mit dieser Auswahl öffnen
+fr.OpenSettings=Ouvrir les paramètres de l’écran de veille avec celui-ci sélectionné
+ja.OpenSettings=このスクリーンセーバーを選択した状態で設定を開く
+pt.OpenSettings=Abrir as configurações de proteção de tela com ela selecionada
 
 [Files]
 ; The published app is one self-contained .exe; as a screensaver it is just renamed .scr.
@@ -52,4 +72,4 @@ Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Run]
-Filename: "{sys}\rundll32.exe"; Parameters: "desk.cpl,InstallScreenSaver ""{sys}\MandelbrotScreensaver.scr"""; Description: "Open Screen Saver Settings with it selected"; Flags: postinstall skipifsilent nowait
+Filename: "{sys}\rundll32.exe"; Parameters: "desk.cpl,InstallScreenSaver ""{sys}\MandelbrotScreensaver.scr"""; Description: "{cm:OpenSettings}"; Flags: postinstall skipifsilent nowait

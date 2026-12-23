@@ -1,0 +1,200 @@
+using System.Globalization;
+
+namespace MandelbrotScreensaver;
+
+// Translations for the Settings dialog. English is the key; a language with no
+// entry for a string (or a language not listed) shows the English.
+// Languages: Spanish, German, French, Japanese, Portuguese (Brazil).
+internal static class Strings
+{
+    public static string T(string english)
+    {
+        var table = Pick(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        return table is not null && table.TryGetValue(english, out var text) ? text : english;
+    }
+
+    private static Dictionary<string, string>? Pick(string language) => language switch
+    {
+        "es" => Spanish,
+        "de" => German,
+        "fr" => French,
+        "ja" => Japanese,
+        "pt" => Portuguese,
+        _ => null,
+    };
+
+    private static readonly Dictionary<string, string> Spanish = new()
+    {
+        ["Mandelbrot Screensaver Settings"] = "Configuración del protector de pantalla Mandelbrot",
+        ["Screens:"] = "Pantallas:",
+        ["Zoom speed:"] = "Velocidad del zoom:",
+        ["Detail:"] = "Detalle:",
+        ["Colors:"] = "Colores:",
+        ["Zoom into:"] = "Acercar a:",
+        ["Main monitor only (others go black)"] = "Solo el monitor principal (los demás en negro)",
+        ["All monitors"] = "Todos los monitores",
+        ["Slow (about 6 minutes per dive)"] = "Lenta (unos 6 minutos por inmersión)",
+        ["Normal (about 3½ minutes per dive)"] = "Normal (unos 3½ minutos por inmersión)",
+        ["Fast (about 2½ minutes per dive)"] = "Rápida (unos 2½ minutos por inmersión)",
+        ["Low (easiest on the graphics card)"] = "Bajo (menos exigente para la tarjeta gráfica)",
+        ["Normal"] = "Normal",
+        ["High (sharpest deep edges)"] = "Alto (bordes más nítidos en lo profundo)",
+        ["Twilight"] = "Crepúsculo",
+        ["Ember"] = "Brasa",
+        ["Sea Glass"] = "Vidrio marino",
+        ["Aurora"] = "Aurora",
+        ["Silver"] = "Plata",
+        ["Neon"] = "Neón",
+        ["A random spot each time"] = "Un lugar al azar cada vez",
+        ["Seahorse Valley"] = "Valle de los caballitos de mar",
+        ["Seahorse spiral"] = "Espiral del caballito de mar",
+        ["Top spiral"] = "Espiral superior",
+        ["Dendrite branch"] = "Rama dendrítica",
+        ["Left-side spiral"] = "Espiral del lado izquierdo",
+        ["Lower filaments"] = "Filamentos inferiores",
+        ["Right-side spirals"] = "Espirales del lado derecho",
+        ["OK"] = "Aceptar",
+        ["Cancel"] = "Cancelar",
+        ["Defaults"] = "Predeterminados",
+    };
+
+    private static readonly Dictionary<string, string> German = new()
+    {
+        ["Mandelbrot Screensaver Settings"] = "Einstellungen für den Mandelbrot-Bildschirmschoner",
+        ["Screens:"] = "Bildschirme:",
+        ["Zoom speed:"] = "Zoomgeschwindigkeit:",
+        ["Detail:"] = "Detailgrad:",
+        ["Colors:"] = "Farben:",
+        ["Zoom into:"] = "Zoomziel:",
+        ["Main monitor only (others go black)"] = "Nur Hauptbildschirm (andere werden schwarz)",
+        ["All monitors"] = "Alle Bildschirme",
+        ["Slow (about 6 minutes per dive)"] = "Langsam (etwa 6 Minuten pro Tauchgang)",
+        ["Normal (about 3½ minutes per dive)"] = "Normal (etwa 3½ Minuten pro Tauchgang)",
+        ["Fast (about 2½ minutes per dive)"] = "Schnell (etwa 2½ Minuten pro Tauchgang)",
+        ["Low (easiest on the graphics card)"] = "Niedrig (schont die Grafikkarte)",
+        ["Normal"] = "Normal",
+        ["High (sharpest deep edges)"] = "Hoch (schärfste Kanten in der Tiefe)",
+        ["Twilight"] = "Dämmerung",
+        ["Ember"] = "Glut",
+        ["Sea Glass"] = "Meerglas",
+        ["Aurora"] = "Polarlicht",
+        ["Silver"] = "Silber",
+        ["Neon"] = "Neon",
+        ["A random spot each time"] = "Jedes Mal eine zufällige Stelle",
+        ["Seahorse Valley"] = "Seepferdchental",
+        ["Seahorse spiral"] = "Seepferdchen-Spirale",
+        ["Top spiral"] = "Obere Spirale",
+        ["Dendrite branch"] = "Dendritenzweig",
+        ["Left-side spiral"] = "Linke Spirale",
+        ["Lower filaments"] = "Untere Filamente",
+        ["Right-side spirals"] = "Rechte Spiralen",
+        ["OK"] = "OK",
+        ["Cancel"] = "Abbrechen",
+        ["Defaults"] = "Standard",
+    };
+
+    private static readonly Dictionary<string, string> French = new()
+    {
+        ["Mandelbrot Screensaver Settings"] = "Paramètres de l’écran de veille Mandelbrot",
+        ["Screens:"] = "Écrans :",
+        ["Zoom speed:"] = "Vitesse du zoom :",
+        ["Detail:"] = "Détail :",
+        ["Colors:"] = "Couleurs :",
+        ["Zoom into:"] = "Zoomer vers :",
+        ["Main monitor only (others go black)"] = "Écran principal uniquement (les autres en noir)",
+        ["All monitors"] = "Tous les écrans",
+        ["Slow (about 6 minutes per dive)"] = "Lente (environ 6 minutes par plongée)",
+        ["Normal (about 3½ minutes per dive)"] = "Normale (environ 3½ minutes par plongée)",
+        ["Fast (about 2½ minutes per dive)"] = "Rapide (environ 2½ minutes par plongée)",
+        ["Low (easiest on the graphics card)"] = "Faible (ménage la carte graphique)",
+        ["Normal"] = "Normal",
+        ["High (sharpest deep edges)"] = "Élevé (bords les plus nets en profondeur)",
+        ["Twilight"] = "Crépuscule",
+        ["Ember"] = "Braise",
+        ["Sea Glass"] = "Verre de mer",
+        ["Aurora"] = "Aurore",
+        ["Silver"] = "Argent",
+        ["Neon"] = "Néon",
+        ["A random spot each time"] = "Un endroit au hasard à chaque fois",
+        ["Seahorse Valley"] = "Vallée des hippocampes",
+        ["Seahorse spiral"] = "Spirale de l’hippocampe",
+        ["Top spiral"] = "Spirale du haut",
+        ["Dendrite branch"] = "Branche dendritique",
+        ["Left-side spiral"] = "Spirale de gauche",
+        ["Lower filaments"] = "Filaments du bas",
+        ["Right-side spirals"] = "Spirales de droite",
+        ["OK"] = "OK",
+        ["Cancel"] = "Annuler",
+        ["Defaults"] = "Par défaut",
+    };
+
+    private static readonly Dictionary<string, string> Japanese = new()
+    {
+        ["Mandelbrot Screensaver Settings"] = "Mandelbrot スクリーンセーバーの設定",
+        ["Screens:"] = "画面:",
+        ["Zoom speed:"] = "ズーム速度:",
+        ["Detail:"] = "精細度:",
+        ["Colors:"] = "配色:",
+        ["Zoom into:"] = "ズーム先:",
+        ["Main monitor only (others go black)"] = "メインモニターのみ (他は黒)",
+        ["All monitors"] = "すべてのモニター",
+        ["Slow (about 6 minutes per dive)"] = "遅い (1 回のダイブに約 6 分)",
+        ["Normal (about 3½ minutes per dive)"] = "標準 (1 回のダイブに約 3.5 分)",
+        ["Fast (about 2½ minutes per dive)"] = "速い (1 回のダイブに約 2.5 分)",
+        ["Low (easiest on the graphics card)"] = "低 (グラフィックカードへの負荷が最も軽い)",
+        ["Normal"] = "標準",
+        ["High (sharpest deep edges)"] = "高 (深部の輪郭が最も鮮明)",
+        ["Twilight"] = "トワイライト",
+        ["Ember"] = "エンバー",
+        ["Sea Glass"] = "シーグラス",
+        ["Aurora"] = "オーロラ",
+        ["Silver"] = "シルバー",
+        ["Neon"] = "ネオン",
+        ["A random spot each time"] = "毎回ランダムな場所",
+        ["Seahorse Valley"] = "タツノオトシゴの谷",
+        ["Seahorse spiral"] = "タツノオトシゴのらせん",
+        ["Top spiral"] = "上部のらせん",
+        ["Dendrite branch"] = "樹状の枝",
+        ["Left-side spiral"] = "左側のらせん",
+        ["Lower filaments"] = "下部のフィラメント",
+        ["Right-side spirals"] = "右側のらせん",
+        ["OK"] = "OK",
+        ["Cancel"] = "キャンセル",
+        ["Defaults"] = "既定値",
+    };
+
+    private static readonly Dictionary<string, string> Portuguese = new()
+    {
+        ["Mandelbrot Screensaver Settings"] = "Configurações da proteção de tela Mandelbrot",
+        ["Screens:"] = "Telas:",
+        ["Zoom speed:"] = "Velocidade do zoom:",
+        ["Detail:"] = "Detalhe:",
+        ["Colors:"] = "Cores:",
+        ["Zoom into:"] = "Aproximar em:",
+        ["Main monitor only (others go black)"] = "Somente o monitor principal (os outros ficam pretos)",
+        ["All monitors"] = "Todos os monitores",
+        ["Slow (about 6 minutes per dive)"] = "Lenta (cerca de 6 minutos por mergulho)",
+        ["Normal (about 3½ minutes per dive)"] = "Normal (cerca de 3½ minutos por mergulho)",
+        ["Fast (about 2½ minutes per dive)"] = "Rápida (cerca de 2½ minutos por mergulho)",
+        ["Low (easiest on the graphics card)"] = "Baixo (mais leve para a placa de vídeo)",
+        ["Normal"] = "Normal",
+        ["High (sharpest deep edges)"] = "Alto (bordas mais nítidas no fundo)",
+        ["Twilight"] = "Crepúsculo",
+        ["Ember"] = "Brasa",
+        ["Sea Glass"] = "Vidro do mar",
+        ["Aurora"] = "Aurora",
+        ["Silver"] = "Prata",
+        ["Neon"] = "Neon",
+        ["A random spot each time"] = "Um lugar aleatório a cada vez",
+        ["Seahorse Valley"] = "Vale dos cavalos-marinhos",
+        ["Seahorse spiral"] = "Espiral do cavalo-marinho",
+        ["Top spiral"] = "Espiral superior",
+        ["Dendrite branch"] = "Ramo dendrítico",
+        ["Left-side spiral"] = "Espiral do lado esquerdo",
+        ["Lower filaments"] = "Filamentos inferiores",
+        ["Right-side spirals"] = "Espirais do lado direito",
+        ["OK"] = "OK",
+        ["Cancel"] = "Cancelar",
+        ["Defaults"] = "Padrões",
+    };
+}

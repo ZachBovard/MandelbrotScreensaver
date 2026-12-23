@@ -75,3 +75,23 @@ jobs:
             **Windows will warn you because it's new.** The installer isn't code-signed yet, so Windows shows
             "Windows protected your PC". Click **More info → Run anyway**. Your browser may also ask whether to keep
             the download: choose **Keep**.
+
+      # The Microsoft Store needs a fixed link that doesn't redirect (release
+      # downloads do), so each version's installer is also kept on GitHub Pages:
+      # https://zachbovard.github.io/MandelbrotScreensaver/downloads/<version>/
+      # Old versions stay put: a Store submission points at its own file.
+      - name: Host the installer on GitHub Pages
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.value }}"
+          git fetch origin gh-pages
+          git worktree add pages origin/gh-pages
+          New-Item -ItemType Directory -Force "pages\downloads\$v" | Out-Null
+          Copy-Item "installer\Output\MandelbrotScreensaver-Setup-$v.exe" "pages\downloads\$v\"
+          Set-Location pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Host the $v installer"
+          git push origin HEAD:gh-pages
