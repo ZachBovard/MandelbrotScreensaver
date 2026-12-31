@@ -23,7 +23,6 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
     private var startTime = CACurrentMediaTime()
     private var drawsBlack = false
     private var sheet: SettingsSheet?
-    private var setupError: String?      // shown on screen if Metal can't start
 
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
@@ -47,17 +46,13 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
     }
 
     private func setUpMetal() {
-        guard let device = MTLCreateSystemDefaultDevice() else {
-            setupError = "No Metal graphics device"
-            return
-        }
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
 
         let view = MTKView(frame: bounds, device: device)
         view.autoresizingMask = [.width, .height]
         view.colorPixelFormat = .bgra8Unorm
-        view.isPaused = true                    // runs between start and stop
+        view.isPaused = true                    // drawn from animateOneFrame
         view.enableSetNeedsDisplay = false
-        view.preferredFramesPerSecond = 60
         view.delegate = self
         addSubview(view)
 
@@ -72,7 +67,6 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
             metalView = view
         } catch {
             NSLog("MandelbrotScreensaver: Metal setup failed: \(error)")
-            setupError = "Metal setup failed: \(error.localizedDescription)"
             view.removeFromSuperview()
         }
     }
@@ -81,19 +75,7 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
 
     override func startAnimation() {
         super.startAnimation()
-        beginDrawing()
-    }
 
-    // The small preview box in System Settings puts the view in a window but
-    // doesn't call startAnimation (the Preview button does), so start here too.
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if isPreview, window != nil, metalView?.isPaused ?? false {
-            beginDrawing()
-        }
-    }
-
-    private func beginDrawing() {
         settings = Settings.load()
         startTime = CACurrentMediaTime()
 
@@ -111,22 +93,16 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
         drawsBlack = settings.screens == .mainOnly && !isPreview
             && window?.screen != nil && window?.screen != mainScreen
         metalView?.isHidden = drawsBlack
-        metalView?.isPaused = drawsBlack     // the Metal view drives its own frames
         needsDisplay = true
-
-        NSLog("MandelbrotScreensaver: start preview=\(isPreview) black=\(drawsBlack) metal=\(metalView != nil) size=\(bounds.size)")
     }
 
     override func stopAnimation() {
         super.stopAnimation()
-        metalView?.isPaused = true
     }
 
-    // Only for the real (full-screen) screensaver: System Settings also sends
-    // this around its preview, and the preview must keep drawing.
     @objc private func screensaverWillStop() {
-        guard !isPreview else { return }
         stopAnimation()
+        metalView?.isHidden = true
     }
 
     // MARK: - Drawing
@@ -134,19 +110,12 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
     override func draw(_ rect: NSRect) {
         NSColor.black.setFill()
         bounds.fill()
-
-        if let setupError {
-            let text = "Mandelbrot Screensaver: \(setupError)" as NSString
-            text.draw(in: bounds.insetBy(dx: 8, dy: 8), withAttributes: [
-                .foregroundColor: NSColor.systemRed,
-                .font: NSFont.systemFont(ofSize: isPreview ? 9 : 18),
-            ])
-        }
     }
 
-    // macOS's frame timer doesn't reliably fire for the System Settings
-    // preview, so the Metal view's own display link does the drawing.
-    override func animateOneFrame() {}
+    override func animateOneFrame() {
+        guard !drawsBlack, let view = metalView, !view.isHidden else { return }
+        view.draw()
+    }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
