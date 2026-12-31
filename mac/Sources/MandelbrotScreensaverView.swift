@@ -107,9 +107,11 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
         super.stopAnimation()
     }
 
+    // Only for the real (full-screen) screensaver: System Settings also sends
+    // this around its preview, and the preview must keep drawing.
     @objc private func screensaverWillStop() {
+        guard !isPreview else { return }
         stopAnimation()
-        metalView?.isHidden = true
     }
 
     // MARK: - Drawing
