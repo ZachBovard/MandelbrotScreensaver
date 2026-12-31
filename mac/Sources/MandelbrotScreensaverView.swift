@@ -55,8 +55,9 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
         let view = MTKView(frame: bounds, device: device)
         view.autoresizingMask = [.width, .height]
         view.colorPixelFormat = .bgra8Unorm
-        view.isPaused = true                    // drawn from animateOneFrame
+        view.isPaused = true                    // runs between start and stop
         view.enableSetNeedsDisplay = false
+        view.preferredFramesPerSecond = 60
         view.delegate = self
         addSubview(view)
 
@@ -98,6 +99,7 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
         drawsBlack = settings.screens == .mainOnly && !isPreview
             && window?.screen != nil && window?.screen != mainScreen
         metalView?.isHidden = drawsBlack
+        metalView?.isPaused = drawsBlack     // the Metal view drives its own frames
         needsDisplay = true
 
         NSLog("MandelbrotScreensaver: start preview=\(isPreview) black=\(drawsBlack) metal=\(metalView != nil) size=\(bounds.size)")
@@ -105,6 +107,7 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
 
     override func stopAnimation() {
         super.stopAnimation()
+        metalView?.isPaused = true
     }
 
     // Only for the real (full-screen) screensaver: System Settings also sends
@@ -129,10 +132,9 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
         }
     }
 
-    override func animateOneFrame() {
-        guard !drawsBlack, let view = metalView, !view.isHidden else { return }
-        view.draw()
-    }
+    // macOS's frame timer doesn't reliably fire for the System Settings
+    // preview, so the Metal view's own display link does the drawing.
+    override func animateOneFrame() {}
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
