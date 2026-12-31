@@ -16,7 +16,8 @@ cp Resources/* "$OUT/Contents/Resources/"     # thumbnail shown in System Settin
 # Newer macOS reads the thumbnail from a compiled asset catalog (Assets.car).
 xcrun actool Assets.xcassets --compile "$OUT/Contents/Resources" \
   --platform macosx --minimum-deployment-target 12.0 \
-  --output-partial-info-plist build/assets-info.plist > /dev/null
+  --output-partial-info-plist build/assets-info.plist > /dev/null \
+  || echo "Note: actool (full Xcode) not found; skipped the asset catalog"
 
 for arch in arm64 x86_64; do
   swiftc -O -swift-version 5 \
