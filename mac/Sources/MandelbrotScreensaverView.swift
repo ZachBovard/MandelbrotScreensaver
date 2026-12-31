@@ -81,7 +81,19 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
 
     override func startAnimation() {
         super.startAnimation()
+        beginDrawing()
+    }
 
+    // The small preview box in System Settings puts the view in a window but
+    // doesn't call startAnimation (the Preview button does), so start here too.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if isPreview, window != nil, metalView?.isPaused ?? false {
+            beginDrawing()
+        }
+    }
+
+    private func beginDrawing() {
         settings = Settings.load()
         startTime = CACurrentMediaTime()
 

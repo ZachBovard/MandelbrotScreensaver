@@ -13,6 +13,10 @@ rm -rf build
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 sed "s/__VERSION__/$VERSION/g" Info.plist > "$OUT/Contents/Info.plist"
 cp Resources/* "$OUT/Contents/Resources/"     # thumbnail shown in System Settings
+# Newer macOS reads the thumbnail from a compiled asset catalog (Assets.car).
+xcrun actool Assets.xcassets --compile "$OUT/Contents/Resources" \
+  --platform macosx --minimum-deployment-target 12.0 \
+  --output-partial-info-plist build/assets-info.plist > /dev/null
 
 for arch in arm64 x86_64; do
   swiftc -O -swift-version 5 \
