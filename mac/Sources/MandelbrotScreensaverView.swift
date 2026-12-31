@@ -23,6 +23,7 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
     private var startTime = CACurrentMediaTime()
     private var drawsBlack = false
     private var sheet: SettingsSheet?
+    private var setupError: String?      // shown on screen if Metal can't start
 
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
@@ -46,7 +47,10 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
     }
 
     private func setUpMetal() {
-        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        guard let device = MTLCreateSystemDefaultDevice() else {
+            setupError = "No Metal graphics device"
+            return
+        }
 
         let view = MTKView(frame: bounds, device: device)
         view.autoresizingMask = [.width, .height]
@@ -67,6 +71,7 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
             metalView = view
         } catch {
             NSLog("MandelbrotScreensaver: Metal setup failed: \(error)")
+            setupError = "Metal setup failed: \(error.localizedDescription)"
             view.removeFromSuperview()
         }
     }
@@ -94,6 +99,8 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
             && window?.screen != nil && window?.screen != mainScreen
         metalView?.isHidden = drawsBlack
         needsDisplay = true
+
+        NSLog("MandelbrotScreensaver: start preview=\(isPreview) black=\(drawsBlack) metal=\(metalView != nil) size=\(bounds.size)")
     }
 
     override func stopAnimation() {
@@ -110,6 +117,14 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
     override func draw(_ rect: NSRect) {
         NSColor.black.setFill()
         bounds.fill()
+
+        if let setupError {
+            let text = "Mandelbrot Screensaver: \(setupError)" as NSString
+            text.draw(in: bounds.insetBy(dx: 8, dy: 8), withAttributes: [
+                .foregroundColor: NSColor.systemRed,
+                .font: NSFont.systemFont(ofSize: isPreview ? 9 : 18),
+            ])
+        }
     }
 
     override func animateOneFrame() {

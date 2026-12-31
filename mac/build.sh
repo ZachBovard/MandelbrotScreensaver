@@ -12,6 +12,7 @@ OUT="build/MandelbrotScreensaver.saver"
 rm -rf build
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 sed "s/__VERSION__/$VERSION/g" Info.plist > "$OUT/Contents/Info.plist"
+cp Resources/* "$OUT/Contents/Resources/"     # thumbnail shown in System Settings
 
 for arch in arm64 x86_64; do
   swiftc -O -swift-version 5 \
