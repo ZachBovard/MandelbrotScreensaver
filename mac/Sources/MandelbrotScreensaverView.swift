@@ -24,6 +24,12 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
     private var drawsBlack = false
     private var sheet: SettingsSheet?
 
+    // macOS's own frame timer doesn't always fire when the screensaver starts
+    // from the idle timer (it froze on one frame on macOS 27), so a timer of
+    // our own also draws, at most once per frame between the two.
+    private var frameTimer: Timer?
+    private var lastDraw = 0.0
+
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
         animationTimeInterval = 1.0 / 60.0
@@ -94,15 +100,34 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
             && window?.screen != nil && window?.screen != mainScreen
         metalView?.isHidden = drawsBlack
         needsDisplay = true
+
+        startFrameTimer()
+        NSLog("MandelbrotScreensaver: start preview=%d black=%d", isPreview ? 1 : 0, drawsBlack ? 1 : 0)
     }
 
     override func stopAnimation() {
         super.stopAnimation()
+        stopFrameTimer()
     }
 
     @objc private func screensaverWillStop() {
+        NSLog("MandelbrotScreensaver: willstop preview=%d", isPreview ? 1 : 0)
         stopAnimation()
         metalView?.isHidden = true
+    }
+
+    private func startFrameTimer() {
+        guard frameTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+            self?.drawFrame()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        frameTimer = timer
+    }
+
+    private func stopFrameTimer() {
+        frameTimer?.invalidate()
+        frameTimer = nil
     }
 
     // MARK: - Drawing
@@ -113,7 +138,14 @@ final class MandelbrotScreensaverView: ScreenSaverView, MTKViewDelegate {
     }
 
     override func animateOneFrame() {
+        drawFrame()
+    }
+
+    private func drawFrame() {
         guard !drawsBlack, let view = metalView, !view.isHidden else { return }
+        let now = CACurrentMediaTime()
+        guard now - lastDraw > 0.012 else { return }   // already drawn this frame
+        lastDraw = now
         view.draw()
     }
 
